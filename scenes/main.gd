@@ -14,13 +14,22 @@ var score = 0 #NEW
 var game_over = false #NEW
 var can_restart = false #NEW
 
+var high_score = 0
+const SAVE_PATH = "user://save_game.cfg"
+
 @onready var player = $player/player
 @onready var borders = $borders
 @onready var score_label = $UI/ScoreLabel #NEW
 @onready var message_label = $UI/MessageLabel #NEW
+@onready var high_score_label = $UI/HighScoreLabel
+
+
+
 
 func _ready() -> void: #NEW
 	player.died.connect(_on_player_died)
+	load_high_score()
+	high_score_label.text = "High Score: " + str(high_score)
 	#whenever the player emits "died", run the function at the bottom of this script
 
 func _process(_delta: float) -> void:
@@ -52,6 +61,9 @@ func spawn_icicles(x: float) -> void:
 func _on_scored() -> void: #NEW
 	score += 1
 	score_label.text = str(score)
+	if score > high_score:
+		high_score = score
+		save_high_score()
 
 func _on_player_died() -> void: #NEW
 	game_over = true
@@ -61,3 +73,17 @@ func _on_player_died() -> void: #NEW
 	#"await" pauses this function for half a second so you can't instantly restart
 	#by accident while you're still spamming the jump button
 	can_restart = true
+	
+	
+func load_high_score()-> void:
+	var config = ConfigFile.new()
+	var error = config.load(SAVE_PATH)
+	if error == OK:
+		high_score = config.get_value("scores", "high_score", 0)
+	else:
+		high_score = 0
+	
+func save_high_score() -> void:
+	var config = ConfigFile.new()
+	config.set_value("scores", "high_score", high_score)
+	config.save(SAVE_PATH)	
